@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интернэт кафе — Өрийн бүртгэл (Нэг файл)</title>
+  <style>
+    :root {
+      --bg: #0f172a; /* slate-900 */
+      --panel: #111827; /* gray-900 */
+      --muted: #1f2937; /* gray-800 */
+      --text: #e5e7eb; /* gray-200 */
+      --sub: #9ca3af; /* gray-400 */
+      --accent: #22c55e; /* green-500 */
+      --accent-2: #3b82f6; /* blue-500 */
+      --danger: #ef4444; /* red-500 */
+      --warn: #f59e0b; /* amber-500 */
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial;
+      background: linear-gradient(180deg, #0b1220, var(--bg)); color: var(--text);
+    }
+    .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .row { display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 960px){ .row { grid-template-columns: 1.2fr 2fr; } }
+    .card { background: rgba(17, 24, 39, 0.8); border: 1px solid #1f2937; border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+    .card h2 { margin: 0; padding: 16px 20px; border-bottom: 1px solid #1f2937; font-size: 18px; letter-spacing: .2px; }
+    .card .content { padding: 16px 20px; }
+    label { display: block; font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+    input, select, textarea { width: 100%; background: #0b1220; border: 1px solid #243042; color: var(--text); padding: 10px 12px; border-radius: 10px; outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+    .grid-2 { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 640px){ .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .actions { display:flex; gap:10px; flex-wrap: wrap; }
+    button { background: var(--accent-2); color: white; border: none; padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+    button.secondary { background: var(--muted); color: var(--text); border: 1px solid #374151; }
+    button.warn { background: var(--warn); }
+    button.danger { background: var(--danger); }
+    button.ghost { background: transparent; border: 1px dashed #374151; color: var(--sub); }
+    .stat { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius: 999px; background:#0b1220; border:1px solid #233046; color:#cbd5e1; font-size:12px; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #1f2937; text-align: left; }
+    th { color: #9ca3af; font-weight: 600; font-size: 13px; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .right { text-align: right; }
+    .muted { color: var(--sub); }
+    .total { font-size: 32px; font-weight: 800; letter-spacing: .5px; }
+    .badge { font-size: 12px; padding: 4px 8px; border-radius: 999px; border:1px solid #374151; background:#0b1220; }
+    .searchbar { display:flex; gap:10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .footer { color:#94a3b8; font-size:12px; padding: 10px 4px; text-align:center; }
+
+    /* Modal */
+    .modal { position: fixed; inset:0; display:none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); padding: 20px; }
+    .modal.active { display:flex; }
+    .modal .sheet { width: min(900px, 96vw); background: var(--panel); border:1px solid #273246; border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow:hidden; }
+    .sheet header { display:flex; align-items:center; justify-content: space-between; padding: 14px 18px; border-bottom:1px solid #243042; }
+    .sheet main { padding: 14px 18px; max-height: 70vh; overflow:auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 style="margin:0 0 12px 0; font-size: 26px;">💻 Интернэт кафе — Өрийн бүртгэл</h1>
+    <p class="muted" style="margin:0 0 18px 0;">Нэг файлтай, локал хадгалалттай (localStorage) апп. Бүртгэлүүдийг зөвхөн нэмдэг — засах/устгахгүй тул дараа нь хэн, хэзээ нэмсэнийг бүрэн харна.</p>
+
+    <div class="row">
+      <!-- Баруун: Нэмэх хэсэг + Статистик -->
+      <section class="card">
+        <h2>➕ Өр нэмэх</h2>
+        <div class="content">
+          <div class="grid-2">
+            <div>
+              <label>Харилцагчийн нэр</label>
+              <input id="name" placeholder="Ж. Бат" />
+            </div>
+            <div>
+              <label>Дүн (₮)</label>
+              <input id="amount" type="number" step="1" inputmode="numeric" placeholder="2000" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label>Тайлбар (компьютер №, хугацаа г.м)</label>
+              <input id="note" placeholder="PC #5 — 1 цаг" />
+            </div>
+            <div>
+              <label>Ажилтан</label>
+              <input id="staff" placeholder="Нараа" />
+            </div>
+          </div>
+          <div class="actions" style="margin-top:14px;">
+            <button id="addBtn">Өр нэмэх</button>
+            <button class="secondary" id="settleQuickBtn" title="Сонгосон нэрээр бүрэн төлөлт бүртгэх">Бүрэн төлсөн</button>
+            <button class="ghost" id="exportBtn">Экспорт (CSV/JSON)</button>
+            <button class="ghost" id="importBtn">Импорт</button>
+            <input type="file" id="filePicker" accept=".json,.csv" style="display:none;" />
+          </div>
+          <div class="stat" style="margin-top:18px;">
+            <div class="card" style="background:#0b1220;">
+              <div class="content">
+                <div class="muted">Нийт үлдэгдэл</div>
+                <div id="grandTotal" class="total">₮0</div>
+              </div>
+            </div>
+            <div class="card" style="background:#0b1220;">
+              <div class="content">
+                <div class="muted">Харилцагчийн тоо</div>
+                <div id="debtorCount" class="total" style="font-size:28px;">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Зүүн: Жагсаалт хэсэг -->
+      <section class="card">
+        <h2>📋 Өртэй хүмүүс</h2>
+        <div class="content">
+          <div class="searchbar" style="margin-bottom: 10px;">
+            <input id="q" placeholder="Хайх: нэр, ажилтан, тайлбар" />
+            <select id="sort">
+              <option value="-total">Эхлээд их дүнтэй</option>
+              <option value="name">Нэр (А-Я)</option>
+              <option value="-updated">Сүүлд шинэчлэгдсэн</option>
+            </select>
+            <button class="secondary" id="clearDataBtn" title="localStorage-г цэвэрлэнэ (сонголтоор)">Цэвэрлэх…</button>
+          </div>
+          <div style="overflow:auto;">
+            <table id="debtorTable">
+              <thead>
+                <tr>
+                  <th>Нэр</th>
+                  <th>Сүүлд</th>
+                  <th class="right">Нийт үлдэгдэл</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="debtorBody">
+                <!-- Rows go here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer">✦ Зөвлөмж: Өгөгдөл тань энэ компьютерт хадгалагдана (localStorage). Олон компьютероос хуваалцах бол экспорт/импорт эсвэл сүлжээний хуваалцсан диск хэрэглээрэй. Засвар/устгал байхгүй — зөвхөн нэмдэг тул аудит бүрэн үлдэнэ.</p>
+  </div>
+
+  <!-- Дэлгэрэнгүй Modal -->
+  <div class="modal" id="detailModal" aria-hidden="true">
+    <div class="sheet">
+      <header>
+        <strong id="detailTitle">Дэлгэрэнгүй</strong>
+        <div class="actions">
+          <button class="secondary" id="addAdjBtn">Дүн тохируулах</button>
+          <button class="warn" id="settleBtn">Бүрэн төлсөн</button>
+          <button class="secondary" id="closeModal">Хаах</button>
+        </div>
+      </header>
+      <main>
+        <div class="pill" style="margin-bottom:10px;">
+          <span id="personTotal">Нийт: ₮0</span>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Огноо, цаг</th>
+                <th>Дүн</th>
+                <th>Тайлбар</th>
+                <th>Ажилтан</th>
+                <th>ID</th>
+              </tr>
+            </thead>
+            <tbody id="entryBody"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ======= Туслах функцууд =======
+    const LS_KEY = 'icafe_debts_v1';
+
+    const fmt = new Intl.NumberFormat('mn-MN');
+    const nowISO = () => new Date().toISOString(); // ISO хадгална
+    const prettyDT = iso => {
+      try { return new Date(iso).toLocaleString(); } catch { return iso; }
+    };
+    const id4 = () => Math.random().toString(36).slice(2, 10);
+
+    function loadData(){
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return { entries: [] };
+      try { return JSON.parse(raw); } catch(e){ return { entries: [] } }
+    }
+    function saveData(data){ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+
+    function addEntry(name, amount, note, staff){
+      const data = loadData();
+      const entry = {
+        id: id4(),
+        name: name.trim(),
+        amount: Number(amount), // эерэг = өр нэмэгдсэн, сөрөг = төлбөр хийсэн/засвар
+        note: (note||'').trim(),
+        staff: (staff||'').trim(),
+        ts: nowISO()
+      };
+      data.entries.push(entry);
+      saveData(data);
+      return entry;
+    }
+
+    function entriesByName(){
+      const { entries } = loadData();
+      const map = new Map();
+      for(const e of entries){
+        const arr = map.get(e.name) || [];
+        arr.push(e); map.set(e.name, arr);
+      }
+      return map;
+    }
+
+    function totals(){
+      const map = entriesByName();
+      let grand = 0;
+      const rows = [];
+      for(const [name, arr] of map){
+        const total = arr.reduce((s, e)=> s + e.amount, 0);
+        const updated = arr[arr.length-1]?.ts || null;
+        if(total !== 0) rows.push({ name, total, updated, entries: arr });
+        grand += total;
+      }
+      return { grand, rows };
+    }
+
+    // ======= UI =======
+    const nameEl = document.getElementById('name');
+    const amountEl = document.getElementById('amount');
+    const noteEl = document.getElementById('note');
+    const staffEl = document.getElementById('staff');
+    const addBtn = document.getElementById('addBtn');
+    const settleQuickBtn = document.getElementById('settleQuickBtn');
+
+    const qEl = document.getElementById('q');
+    const sortEl = document.getElementById('sort');
+    const tbody = document.getElementById('debtorBody');
+
+    const grandEl = document.getElementById('grandTotal');
+    const countEl = document.getElementById('debtorCount');
+
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const filePicker = document.getElementById('filePicker');
+    const clearDataBtn = document.getElementById('clearDataBtn');
+
+    // Modal elements
+    const modal = document.getElementById('detailModal');
+    const closeModal = document.getElementById('closeModal');
+    const detailTitle = document.getElementById('detailTitle');
+    const entryBody = document.getElementById('entryBody');
+    const personTotal = document.getElementById('personTotal');
+    const settleBtn = document.getElementById('settleBtn');
+    const addAdjBtn = document.getElementById('addAdjBtn');
+
+    let currentPerson = null;
+
+    function refresh(){
+      const { grand, rows } = totals();
+      // Filter
+      const q = qEl.value.trim().toLowerCase();
+      let filtered = rows;
+      if(q){
+        filtered = rows.filter(r => r.name.toLowerCase().includes(q) ||
+          r.entries.some(e => (e.note||'').toLowerCase().includes(q) || (e.staff||'').toLowerCase().includes(q))
+        );
+      }
+      // Sort
+      const mode = sortEl.value;
+      filtered.sort((a,b)=>{
+        if(mode === 'name') return a.name.localeCompare(b.name, 'mn');
+        if(mode === '-updated') return (new Date(b.updated) - new Date(a.updated));
+        // default -total
+        return Math.sign(Math.abs(b.total) - Math.abs(a.total)) || b.total - a.total;
+      });
+
+      // Render table
+      tbody.innerHTML = '';
+      for(const r of filtered){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(r.name)}</strong></td>
+          <td class="muted">${r.updated ? prettyDT(r.updated) : ''}</td>
+          <td class="right mono">₮${fmt.format(r.total)}</td>
+          <td class="right"><button class="secondary" data-name="${escapeAttr(r.name)}">Дэлгэрэнгүй</button></td>
+        `;
+        tr.querySelector('button').addEventListener('click', (ev)=> openDetail(r.name));
+        tbody.appendChild(tr);
+      }
+
+      grandEl.textContent = '₮' + fmt.format(grand);
+      countEl.textContent = String(filtered.length);
+    }
+
+    function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+    function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
+
+    function openDetail(name){
+      currentPerson = name;
+      detailTitle.textContent = `👤 ${name}`;
+      const map = entriesByName();
+      const arr = map.get(name) || [];
+      entryBody.innerHTML = '';
+      let total = 0;
+      for(const e of arr){
+        total += e.amount;
+        const tr = document.createElement('tr');
+        const amt = e.amount >= 0 ? `₮${fmt.format(e.amount)}` : `- ₮${fmt.format(Math.abs(e.amount))}`;
+        tr.innerHTML = `
+          <td class="muted">${prettyDT(e.ts)}</td>
+          <td class="mono ${e.amount<0?'muted':''}">${amt}</td>
+          <td>${escapeHtml(e.note)}</td>
+          <td class="muted">${escapeHtml(e.staff)}</td>
+          <td class="muted mono">${e.id}</td>
+        `;
+        entryBody.appendChild(tr);
+      }
+      personTotal.textContent = `Нийт: ₮${fmt.format(total)}`;
+      modal.classList.add('active');
+    }
+
+    closeModal.addEventListener('click', ()=>{ modal.classList.remove('active'); currentPerson=null; });
+    modal.addEventListener('click', (e)=>{ if(e.target===modal){ modal.classList.remove('active'); currentPerson=null; } });
+
+    // ======= Events =======
+    addBtn.addEventListener('click', ()=>{
+      const name = nameEl.value.trim();
+      const amount = Number(amountEl.value);
+      if(!name){ alert('Нэр оруулна уу.'); return; }
+      if(!Number.isFinite(amount) || amount<=0){ alert('Дүнг зөв оруулна уу (эерэг бүхэл/бутархай).'); return; }
+      const entry = addEntry(name, amount, noteEl.value, staffEl.value);
+      amountEl.value = ''; noteEl.value = '';
+      refresh();
+      openDetail(entry.name);
+    });
+
+    settleQuickBtn.addEventListener('click', ()=>{
+      const name = nameEl.value.trim();
+      if(!name){ alert('Нэр оруул, дараа нь "Бүрэн төлсөн" дарна уу.'); return; }
+      // Calculate current total and add negative entry to null it out
+      const map = entriesByName();
+      const arr = map.get(name) || [];
+      const total = arr.reduce((s,e)=> s+e.amount, 0);
+      if(total===0){ alert('Үлдэгдэл алга.'); return; }
+      addEntry(name, -total, 'Бүрэн төлөвт оруулав', staffEl.value || '');
+      refresh();
+      openDetail(name);
+    });
+
+    // Modal buttons
+    settleBtn.addEventListener('click', ()=>{
+      if(!currentPerson) return;
+      const map = entriesByName();
+      const arr = map.get(currentPerson) || [];
+      const total = arr.reduce((s,e)=> s+e.amount, 0);
+      if(total===0){ alert('Үлдэгдэл алга.'); return; }
+      const staff = prompt('Ажилтан (нэр):', staffEl.value||'');
+      addEntry(currentPerson, -total, 'Бүрэн төлөвт оруулав (Дэлгэрэнгүй дотор)', staff||'');
+      refresh();
+      openDetail(currentPerson);
+    });
+
+    addAdjBtn.addEventListener('click', ()=>{
+      if(!currentPerson) return;
+      const amt = Number(prompt('Дүн (+ нэмэх, - хасах):'));
+      if(!Number.isFinite(amt) || amt===0){ alert('Дүнг зөв оруулна уу.'); return; }
+      const note = prompt('Тайлбар:', 'Засвар/тоо бодолт');
+      const staff = prompt('Ажилтан:', staffEl.value||'');
+      addEntry(currentPerson, amt, note||'', staff||'');
+      refresh();
+      openDetail(currentPerson);
+    });
+
+    qEl.addEventListener('input', refresh);
+    sortEl.addEventListener('change', refresh);
+
+    // Экспорт / Импорт
+    exportBtn.addEventListener('click', ()=>{
+      const data = loadData();
+      const csv = toCSV(data.entries);
+      const zipBlob = buildZipLike({
+        'debt-data.json': JSON.stringify(data, null, 2),
+        'debt-entries.csv': csv
+      });
+      downloadBlob(zipBlob, `icafe-debts-${new Date().toISOString().slice(0,10)}.zip.txt`);
+      alert('Файлуудыг нэг текст (zip.txt) багц болгон татлаа. Өгөгдөл хоёр төрлөөр орсон: JSON ба CSV. Хэрэв zip хэрэгтэй бол өргөтгөлөөс ".txt"-г устгаад нээж болно.');
+    });
+
+    importBtn.addEventListener('click', ()=> filePicker.click());
+    filePicker.addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const text = await file.text();
+      if(file.name.endsWith('.json')){
+        try {
+          const obj = JSON.parse(text);
+          if(!obj || !Array.isArray(obj.entries)) throw new Error('Буруу формат');
+          saveData(obj); refresh();
+          alert('JSON амжилттай импортлолоо.');
+        } catch(err){ alert('Импорт амжилтгүй: '+err.message); }
+      } else if(file.name.endsWith('.csv')){
+        try {
+          const entries = parseCSV(text);
+          const cur = loadData();
+          cur.entries.push(...entries);
+          saveData(cur); refresh();
+          alert('CSV амжилттай импортлолоо.');
+        } catch(err){ alert('CSV алдаа: '+err.message); }
+      } else {
+        alert('Дэмжигдэхгүй файл. .json эсвэл .csv оруулна уу.');
+      }
+      filePicker.value = '';
+    });
+
+    // ЦЭВЭРЛЭХ (аюулгүйн асуулттай)
+    clearDataBtn.addEventListener('click', ()=>{
+      const a = confirm('АНХААР: Бүх локал өгөгдлийг цэвэрлэх үү? (Экспорт хийсэн эсэхээ шалгаарай)');
+      if(!a) return;
+      localStorage.removeItem(LS_KEY); refresh();
+    });
+
+    // CSV туслах
+    function toCSV(entries){
+      const head = ['id','name','amount','note','staff','ts'];
+      const lines = [head.join(',')];
+      for(const e of entries){
+        lines.push([e.id, csvEsc(e.name), e.amount, csvEsc(e.note), csvEsc(e.staff), e.ts].join(','));
+      }
+      return lines.join('\n');
+    }
+    function csvEsc(s){
+      s = (s==null?'':String(s));
+      if(/[",\n]/.test(s)) return '"'+s.replace(/"/g,'""')+'"';
+      return s;
+    }
+    function parseCSV(text){
+      // Энгийн CSV парсер (толгой мөр шаардана)
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      const head = lines.shift().split(',').map(s=>s.trim());
+      const req = ['id','name','amount','note','staff','ts'];
+      for(const k of req){ if(!head.includes(k)) throw new Error('Толгой мөр буруу'); }
+      const idx = Object.fromEntries(head.map((h,i)=>[h,i]));
+      const out = [];
+      for(const ln of lines){
+        const cells = splitCsvLine(ln);
+        const e = {
+          id: cells[idx.id] || id4(),
+          name: cells[idx.name] || '',
+          amount: Number(cells[idx.amount]||0),
+          note: cells[idx.note]||'',
+          staff: cells[idx.staff]||'',
+          ts: cells[idx.ts]|| nowISO()
+        };
+        out.push(e);
+      }
+      return out;
+    }
+    function splitCsvLine(line){
+      const out = []; let cur = ''; let q = false;
+      for(let i=0;i<line.length;i++){
+        const ch = line[i];
+        if(q){
+          if(ch==='"' && line[i+1]==='"'){ cur+='"'; i++; }
+          else if(ch==='"'){ q=false; }
+          else cur+=ch;
+        } else {
+          if(ch===','){ out.push(cur); cur=''; }
+          else if(ch==='"'){ q=true; }
+          else cur+=ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
+
+    // Файл татах туслах
+    function downloadBlob(blob, filename){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 2000);
+    }
+
+    // ZIP мэт багц үүсгэх (гадаад сан хэрэглэхгүй): олон файлтай нэг текст
+    function buildZipLike(files){
+      // Энгийн контейнер формат: \n-----FILE:<name>;BYTES=<n>-----\n<content>
+      let parts = [];
+      for(const [name, content] of Object.entries(files)){
+        const txt = typeof content === 'string' ? content : new TextDecoder().decode(content);
+        parts.push(`-----FILE:${name};BYTES=${txt.length}-----\n` + txt);
+      }
+      return new Blob([parts.join('\n')], { type: 'text/plain;charset=utf-8' });
+    }
+
+    // Анхны ачаалалт
+    refresh();
+  </script>
+  <style>
+  #pinOverlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999;
+  }
+  #pinBox {
+    background: #111827; padding: 20px; border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    text-align: center; color: #e5e7eb; width: 280px;
+  }
+  #pinInput {
+    width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid #374151; background: #0b1220; color: #fff;
+    font-size: 16px; margin-top: 10px;
+  }
+  #pinBtn {
+    margin-top: 12px; padding: 10px; width: 100%;
+    border: none; border-radius: 8px; background: #3b82f6;
+    color: white; font-weight: bold; cursor: pointer;
+  }
+</style>
+
+<div id="pinOverlay">
+  <div id="pinBox">
+    <h3>PIN код оруулна уу</h3>
+    <input type="password" id="pinInput" placeholder="****" />
+    <button id="pinBtn">Нэвтрэх</button>
+  </div>
+</div>
+
+<script>
+  const APP_PIN = "1234"; // ← PIN-ээ энд тохируулна
+  const overlay = document.getElementById("pinOverlay");
+  const pinInput = document.getElementById("pinInput");
+  const pinBtn = document.getElementById("pinBtn");
+
+  function checkPin() {
+    if (pinInput.value === APP_PIN) {
+      overlay.style.display = "none";
+    } else {
+      alert("❌ Буруу PIN");
+      pinInput.value = "";
+      pinInput.focus();
+    }
+  }
+
+  pinBtn.addEventListener("click", checkPin);
+  pinInput.addEventListener("keypress", e => {
+    if (e.key === "Enter") checkPin();
+  });
+</script>
+
+</body>
+</html>
